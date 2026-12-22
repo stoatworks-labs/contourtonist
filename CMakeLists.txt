@@ -80,6 +80,8 @@ juce_add_plugin(Contourtonist
     # input and to ask for permission to do so.
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Contourtonist measures room level from a calibrated measurement microphone."
+    # Only for Publish level to another computer. Listening for unicast needs no permission.
+    PLIST_TO_MERGE "<plist><dict><key>NSLocalNetworkUsageDescription</key><string>Contourtonist sends its measured level to the computer you enter under Publish to.</string></dict></plist>"
 )
 
 juce_generate_juce_header(Contourtonist)
@@ -116,6 +118,17 @@ target_sources(Contourtonist
 if(TARGET Contourtonist_Standalone)
     target_sources(Contourtonist_Standalone PRIVATE Source/StandaloneApp.cpp)
     target_compile_definitions(Contourtonist_Standalone PRIVATE JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1)
+endif()
+
+# macOS, the standalone only: the permission check StandaloneApp.cpp calls. Never in the
+# plug-ins, where the permission belongs to the host.
+if(APPLE AND TARGET Contourtonist_Standalone)
+    target_sources(Contourtonist_Standalone PRIVATE Source/Permissions/StoatworksPermissions.m)
+    set_source_files_properties(Source/Permissions/StoatworksPermissions.m
+        PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+    target_link_libraries(Contourtonist_Standalone PRIVATE
+        "-framework AVFoundation" "-framework ApplicationServices"
+        "-framework CoreServices" "-framework Foundation")
 endif()
 
 target_compile_definitions(Contourtonist

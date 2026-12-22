@@ -58,8 +58,68 @@
 
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 
+#if JUCE_MAC
+ #include "Permissions/StoatworksPermissions.h"
+#endif
+
 namespace contourtonist
 {
+
+#if JUCE_MAC
+/** Asks macOS for a permission as soon as the feature that needs it is in use: when the app
+    starts, if the saved state already has it on, otherwise when the operator turns it on.
+
+    - Microphone: an audio input is chosen. By default there is none (see above).
+    - Local Network: the level is published to another computer. This computer needs no
+      permission, and neither does listening, which is unicast.
+*/
+class PermissionCheck final : private juce::Timer
+{
+public:
+    PermissionCheck (juce::AudioDeviceManager& m, const ContourtonistProcessor& p)
+        : manager (m), processor (p)
+    {
+        timerCallback();
+        startTimer (1000);
+    }
+
+private:
+    void timerCallback() override
+    {
+        if (! askedMicrophone && manager.getAudioDeviceSetup().inputDeviceName.isNotEmpty())
+        {
+            askedMicrophone = true;
+            ask (SWP_MICROPHONE, "Without it, Contourtonist cannot measure the room from the input you chose.");
+        }
+
+        if (! askedNetwork && processor.isPublishing() && ! isThisComputer (processor.getPublishHost()))
+        {
+            askedNetwork = true;
+            ask (SWP_LOCAL_NETWORK, "Without it, Contourtonist cannot publish its level to another computer.");
+        }
+
+        if (askedMicrophone && askedNetwork)
+            stopTimer();
+    }
+
+    static bool isThisComputer (const juce::String& host)
+    {
+        return host.isEmpty() || host.equalsIgnoreCase ("localhost") || host.startsWith ("127.");
+    }
+
+    static void ask (int kind, const char* why)
+    {
+        const swp_request request { kind, why, nullptr, nullptr };
+        swp_check_at_launch (&request, 1);
+    }
+
+    juce::AudioDeviceManager& manager;
+    const ContourtonistProcessor& processor;
+    bool askedMicrophone = false, askedNetwork = false;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PermissionCheck)
+};
+#endif
 
 class StandaloneApp final : public juce::JUCEApplication
 {
@@ -100,10 +160,18 @@ public:
             createPluginHolder());
 
         mainWindow->setVisible (true);
+
+       #if JUCE_MAC
+        if (auto* processor = dynamic_cast<ContourtonistProcessor*> (mainWindow->getAudioProcessor()))
+            permissionCheck = std::make_unique<PermissionCheck> (mainWindow->getDeviceManager(), *processor);
+       #endif
     }
 
     void shutdown() override
     {
+       #if JUCE_MAC
+        permissionCheck = nullptr;
+       #endif
         mainWindow = nullptr;
         appProperties.saveIfNeeded();
     }
@@ -201,6 +269,9 @@ private:
 
     juce::ApplicationProperties appProperties;
     std::unique_ptr<juce::StandaloneFilterWindow> mainWindow;
+   #if JUCE_MAC
+    std::unique_ptr<PermissionCheck> permissionCheck;
+   #endif
 };
 
 } // namespace contourtonist

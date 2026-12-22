@@ -54,6 +54,12 @@ A plugin *can* measure its own audio input instead. That's right in the standalo
 wrong in a plugin, since a plugin listening to its own output is measuring the thing it's
 correcting. The GUI tells you so.
 
+On macOS the standalone asks for two permissions, each only when you use what needs it: the
+**microphone** when you choose an input (or at once, if your output is an interface that has inputs
+too), and the **local network** when you publish to another
+computer (publishing to this one needs nothing). If you said no, turn them on in
+System Settings → Privacy & Security → Microphone or Local Network.
+
 ---
 
 ## The window
@@ -217,6 +223,7 @@ away.
 | Symptom | Cause |
 |---|---|
 | **Curve is flat and won't move** | No levels arriving. Check the packet count in the status line, not the level readout. |
+| **No level from the standalone's microphone, or nothing reaches another computer (macOS)** | Contourtonist is off in System Settings → Privacy & Security → Microphone, or Local Network. |
 | **Level reads dashes** | Nothing has been received, or **Hold** has expired and it released to flat. |
 | **Curve moves too slowly to follow the show** | That is **Rate**, and it is deliberate. Raise it knowing audible EQ movement is the cost. |
 | **Curve pegged at the ceiling** | The room is far below **Reference**, or **Reference** is set too high for what you are actually running. |
