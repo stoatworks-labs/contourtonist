@@ -69,7 +69,7 @@ packets, and the curve is flat](docs/screenshots/no-level.png)
 
 ## Status
 
-Version 0.2.2, released 2026-09-04 for macOS, Windows and Linux. v0.2.2 rate-limits the Reference control as well as the measurement, so dragging the reference level can't step the whole curve in one tick any more. v0.2.1 only changed the Windows installer, which no longer touches the system PATH. It builds and passes its tests, and it's never been used in anger.
+Version 0.2.3, released 2026-12-22 for macOS, Windows and Linux. v0.2.3 lets the Mac standalone hear its microphone: earlier signed builds couldn't, and macOS never asked. v0.2.2 rate-limits the Reference control as well as the measurement, so dragging the reference level can't step the whole curve in one tick any more. v0.2.1 only changed the Windows installer, which no longer touches the system PATH. It builds and passes its tests, and it's never been used in anger.
 
 | | |
 |---|---|
